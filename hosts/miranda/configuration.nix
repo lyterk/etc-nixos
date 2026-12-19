@@ -5,7 +5,7 @@
 {
   config,
   pkgs,
-  pkgs-unstable,
+  # pkgs-unstable,
   lib,
   ...
 }:
@@ -52,6 +52,19 @@ in
     ../../shared/configuration-base.nix
   ];
 
+  users.users.work = {
+    shell = pkgs.fish;
+    isNormalUser = true;
+    description = "Kevin Lyter (Yotta)";
+    extraGroups = [
+      "networkmanager"
+      "wheel"
+      "video"
+      "docker"
+      "audio" # snd_pcm_open
+    ];
+  };
+
   boot = {
     # Bootloader.
     loader.systemd-boot.enable = true;
@@ -78,14 +91,15 @@ in
 
   environment.systemPackages = with pkgs; [
     steam
-    sone # native tidal client
+    vlc
+    signal-desktop
   ];
 
   services = {
     bell = {
       enable = true;
       user = "lyterk";
-      intervalMinutes = 33;
+      intervalMinutes = 60;
     };
   };
 
@@ -113,31 +127,6 @@ in
 
   # Enable touchpad support (enabled default in most desktopManager).
   # services.xserver.libinput.enable = true;
-
-  # Define a user account. Don't forget to set a password with ‘passwd’.
-  users.users.lyterk = {
-    shell = pkgs.fish;
-    isNormalUser = true;
-    description = "Kevin Lyter";
-    extraGroups = [
-      "networkmanager"
-      "wheel"
-      "video"
-      "docker"
-    ];
-  };
-
-  users.users.work = {
-    shell = pkgs.fish;
-    isNormalUser = true;
-    description = "Kevin Lyter (Yotta)";
-    extraGroups = [
-      "networkmanager"
-      "wheel"
-      "video"
-      "docker"
-    ];
-  };
 
   home-manager.users.work = ../../shared/users/work-home.nix;
   # home-manager.users.lyterk = ../../shared/users/lyterk-home.nix;

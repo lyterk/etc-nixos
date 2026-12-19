@@ -1,4 +1,9 @@
-{ pkgs, pkgs-unstable, lib, ... }:
+{
+  pkgs,
+  pkgs-unstable,
+  lib,
+  ...
+}:
 
 let
   shellTools = with pkgs; [
@@ -22,6 +27,7 @@ let
     blueman
     bluez
     bluez-tools
+    gst_all_1.gstreamer
     grim # screenshots
     kanshi # managing monitors
     slurp # facilitate screenshots-- select a region in compositor.
@@ -313,7 +319,8 @@ in
         }
         {
           timeout = 300;
-          command = ''swaymsg "output * dpms off"' resume 'swaymsg "output * dpms on"'';
+          command = ''swaymsg "output * dpms off"'';
+          resumeCommand = ''swaymsg "output * dpms on"'';
         }
       ];
       events = {

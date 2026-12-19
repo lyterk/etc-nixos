@@ -28,11 +28,14 @@ in
   home.homeDirectory = "/home/work";
   home.packages = with pkgs; [
     typescript-language-server
+    tsx
     aws-cdk-cli
-    nodejs_22
+    nodejs_26
+    glab
     pnpm
     influxdb2-cli
     claude-code
+    sone
     pkgs-unstable.code-cursor
     (python313.withPackages (
       ps: with ps; [
@@ -85,7 +88,7 @@ in
         user.email = "kevin.lyter@yottanav.com";
         commit.gpgsign = true;
       };
-      ignores =  import ../git/ignore.nix;
+      ignores = import ../git/ignore.nix;
     };
 
     ssh = {
@@ -107,7 +110,4 @@ in
     };
   };
 
-  # home.packages = with pkgs; [
-  #   # code-cursor
-  # ];
 }

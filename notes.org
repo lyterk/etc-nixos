@@ -82,6 +82,103 @@
 :ID:       a2bff206-7b5c-4b10-8188-da469c6860f4
 :END:
 **** [[id:53cc295b-ff38-4f44-8ad0-3f5eb0b8a0de][Foot isn't changing sizes with stylix]]
+** Fixing up greeter and sound
+*1. =swayidle= has no resume command — this is my top candidate.*
+#+begin_src nix
+{ timeout = 300;
+  command = ''swaymsg "output * dpms off"' resume 'swaymsg "output * dpms on"'';
+}
+#+end_src
+You pasted raw sway-config syntax into home-manager's =command=. There is no =resumeCommand=, so =dpms off= is issued and *never undone*. Sway does not auto-wake outputs from an explicit =dpms off=. Since every logged-in user runs their own swayidle, the backgrounded user's timer fires at 300 s and blanks that session's outputs; switching back gives you a dead HDMI that only a logout clears. Fix:
+#+begin_src nix
+{ timeout = 300;
+  command = ''swaymsg "output * dpms off"'';
+  resumeCommand = ''swaymsg "output * dpms on"'';
+}
+#+end_src
+
+*2. greetd's greeter runs as =lyterk=.*
+#+begin_src nix
+default_session = { command = "... tuigreet ... --cmd sway"; user = "lyterk"; };
+#+end_src
+
+
+
+
+(setq gptel-context '(("/etc/nixos/shared/configuration-base.nix")))
+
+The =greetd= service requires a dedicated user to run the greeter. In NixOS, you need to add a =greeter= user. Here's the diff:
+
+#+begin_src diff
+diff --git a/etc/nixos/shared/configuration-base.nix b/etc/nixos/shared/configuration-base.nix
+--- a/etc/nixos/shared/configuration-base.nix
++++ b/etc/nixos/shared/configuration-base.nix
+@@ -200,6 +200,15 @@ in
+     };
+   };
+ 
++  users.users.greeter = {
++    isSystemUser = true;
++    group = "greeter";
++  };
++
++  users.groups.greeter = {};
++
+   services = {
+#+end_src
+
+Then update the greetd config to use the =greeter= user instead of =lyterk=:
+
+#+begin_src diff
+     greetd = {
+       enable = true;
+       settings = {
+         default_session = {
+           command = "${pkgs.tuigreet}/bin/tuigreet --time --remember --cmd sway";
+-          user = "lyterk";
++          user = "greeter";
+         };
+       };
+     };
+#+end_src
+
+This follows the standard greetd setup where a dedicated low-privilege system user runs the greeter process, rather than running it as your personal user.
+** Greeter on multiple ttys
+Is it possible to edit my configuration to put greeter on multiple ttys? Specifically tty1 and tty2
+
+
+
+(setq gptel-context '(("/etc/nixos/shared/configuration-base.nix")))
+
+Yes, you can configure =greetd= to run on multiple TTYs by adding extra sessions. Here's the diff:
+
+#+begin_src diff
+--- a/shared/configuration-base.nix
++++ b/shared/configuration-base.nix
+@@ -210,6 +210,13 @@ in
+         default_session = {
+           command = "${pkgs.tuigreet}/bin/tuigreet --time --remember --cmd sway";
+           user = "greeter";
+         };
++        terminals = {
++          "1" = {
++            command = "${pkgs.tuigreet}/bin/tuigreet --time --remember --cmd sway";
++            user = "greeter";
++          };
++          "2" = {
++            command = "${pkgs.tuigreet}/bin/tuigreet --time --remember --cmd sway";
++            user = "greeter";
++          };
++        };
+       };
+     };
+#+end_src
+
+The =terminals= option in =greetd= settings maps TTY numbers (as strings) to session configurations, each with its own =command= and =user=. The =default_session= still acts as a fallback.
+
+Note: =greetd= by default runs on tty1. Adding tty2 here will spawn a second greeter instance there.
+** SDDM
+*** Creating sway shortcut
 * Monitors
 :PROPERTIES:
 :ID:       cc16c497-41e8-4353-8f81-d7716cd14579
@@ -89,6 +186,8 @@
 ** [[id:d2e59a6c-1627-4486-afd1-9f69b6eb6b6a][Make one monitor main]]
 * Firefox
 ** [[id:d7e41f70-6218-44a2-a7bc-9deb016e3f38][profile setting with stylix]]
+* Steam
+** Not installed correctly?
 * Window Manager
 :PROPERTIES:
 :ID:       c0c8e3b8-189a-4e64-b440-3ac5f6360491

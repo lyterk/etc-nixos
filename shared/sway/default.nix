@@ -207,10 +207,10 @@ in
             "w" = "exec ~/dotfiles/scripts/rofi-wifi-menu.sh; mode default";
             "r" = "exec /run/current-system/sw/bin/refreshNix.sh; mode default";
             "j" = "exec ${pkgs.rofi}/bin/rofi -modi 'emoji:rofimoji' -show emoji; mode default";
-            "l" = "exec ${pkgs.gtklock}/bin/gtklock -d; mode default";
+            "l" = "exec loginctl lock-session; mode default;";
             "v" = "exec ${pkgs.vlc}/bin/vlc; mode default";
             "o" =
-              "exec ${pkgs.rofi}/bin/rofi -dmenu -p 'Exit sway? (yes/no)' | grep -q yes && swaymsg exit; mode default";
+              "exec ${pkgs.rofi}/bin/rofi -dmenu -p 'Exit sway? (yes/no)' | grep -q ^[+1yY] && swaymsg exit; mode default";
             "y" = "exec ${pkgs.foot}/bin/foot -e ${pkgs.yazi}/bin/yazi; mode default";
             "t" = "exec ${pkgs.tomat}/bin/tomat start; mode default";
             "u" = "exec ${pkgs.tomat}/bin/tomat toggle; mode default";

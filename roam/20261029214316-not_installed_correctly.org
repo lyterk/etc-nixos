@@ -1,0 +1,71 @@
+:PROPERTIES:
+:ID:       45eaf1a3-c72f-4afd-996b-8ff0995fd16f
+:END:
+#+title: Not installed correctly?
+
+Fontconfig warning: "/etc/fonts/conf.d/40-nonlatin.conf", line 4: unknown element "description"
+Fontconfig warning: "/etc/fonts/conf.d/45-generic.conf", line 4: unknown element "description"
+Fontconfig warning: "/etc/fonts/conf.d/45-latin.conf", line 4: unknown element "description"
+Fontconfig warning: "/etc/fonts/conf.d/48-spacing.conf", line 4: unknown element "description"
+Fontconfig warning: "/etc/fonts/conf.d/49-sansserif.conf", line 4: unknown element "description"
+Fontconfig warning: "/etc/fonts/conf.d/50-user.conf", line 4: unknown element "description"
+Fontconfig warning: "/etc/fonts/conf.d/51-local.conf", line 4: unknown element "description"
+Fontconfig warning: "/etc/fonts/conf.d/60-generic.conf", line 4: unknown element "description"
+Fontconfig warning: "/etc/fonts/conf.d/60-latin.conf", line 4: unknown element "description"
+Fontconfig warning: "/etc/fonts/conf.d/65-nonlatin.conf", line 4: unknown element "description"
+src/surface_linux.cpp (1967) : glXChooseVisual failed
+src/surface_linux.cpp (1967) : glXChooseVisual failed
+src/surface_linux.cpp (1967) : Fatal assert; application exiting
+src/surface_linux.cpp (1967) : Fatal assert; application exiting
+10/29 21:41:18 Init: Installing breakpad exception handler for appid(steam)/version(1792618285)/tid(1730223)
+steamwebhelper.sh[1730269]: Starting steamwebhelper under bootstrap steamrt steam runtime via: /home/lyterk/.local/share/Steam/steamrt64/pv-runtime/steam-runtime-steamrt/_v2-entry-point
+steamwebhelper.sh[1730269]: Starting steamwebhelper with steamrt steam runtime at /home/lyterk/.local/share/Steam/steamrt64/pv-runtime/steam-runtime-steamrt/_v2-entry-point
+assert_20261029214118_10.dmp[1730301]: Uploading dump (out-of-process)
+/tmp/dumps/assert_20261029214118_10.dmp
+lyterk@miranda ~> assert_20261029214118_10.dmp[1730301]: Finished uploading minidump (out-of-process): success = yes
+assert_20261029214118_10.dmp[1730301]: response: CrashID=bp-901c1a37-53a7-4ed5-afed-d769c2261029
+assert_20261029214118_10.dmp[1730301]: file ''/tmp/dumps/assert_20261029214118_10.dmp'', upload yes: ''CrashID=bp-901c1a37-53a7-4ed5-afed-d769c2261029''
+pressure-vessel-wrap[1730269]: W: "/run/current-system/sw/bin/getent" is unlikely to appear in "/run/host"
+pressure-vessel-wrap[1730269]: W: Unable to determine architecture of provider / ldconfig: Error reading "(null)" ELF header: invalid `Elf' handle
+pressure-vessel-wrap[1730269]: W: Using libGLX_mesa.so.0 from provider system for some but not all architectures! Will take /usr/share/drirc.d from provider.
+pressure-vessel-wrap[1730269]: W: "run/opengl-driver/share/drirc.d" is unlikely to appear in "/run/host"
+exec ./steamwebhelper -nocrashdialog -lang=en_US -cachedir=/home/lyterk/.local/share/Steam/config/htmlcache -steampid=1730223 -buildid=1792618285 -steamid=0 -logdir=/home/lyterk/.local/share/Steam/logs -uimode=7 -startcount=0 -steamuniverse=Public -realm=Global -clientui=/home/lyterk/.local/share/Steam/clientui -steampath=/home/lyterk/.local/share/Steam/ubuntu12_32/steam -launcher=0 --valve-initial-threadpool-size=8 --valve-enable-site-isolation --crl-sets-path=/home/lyterk/.local/share/Steam/resource/crl-set --enable-smooth-scrolling --password-store=basic --log-file=/home/lyterk/.local/share/Steam/logs/cef_log.txt --disable-quick-menu --disable-component-update --gaia-url=http://disabled.invalid --enable-features=PlatformHEVCDecoderSupport --disable-features=WinRetrieveSuggestionsOnlyOnDemand,SpareRendererForSitePerProcess,BlockPromptsIfIgnoredOften,WebUsbDeviceDetection,ValveFFmpegAllowLowDelayHEVC
+
+#+BEGIN_QUOTE
+I'm seeing these errors trying to start steam on nixos. What should could be going wrong here?
+#+END_QUOTE
+
+
+#+begin_src elisp
+(setq gptel-context '(("CAPTURE-20261029214316-not_installed_correctly.org")))
+#+end_src
+
+The key errors are:
+
+1. *=glXChooseVisual failed= / Fatal assert* - Steam can't find a suitable OpenGL visual. This is the primary crash cause.
+
+2. *=libGLX_mesa.so.0= from provider for some but not all architectures* - Mesa OpenGL libraries aren't available for all architectures (likely missing 32-bit/i686 Mesa).
+
+3. *=Unable to determine architecture of provider / ldconfig=* - The runtime can't properly read the host's library configuration.
+
+*Likely causes on NixOS:*
+
+- Missing *32-bit OpenGL support*. Add to your NixOS config:
+  #+begin_src nix
+  hardware.opengl = {
+    enable = true;
+    driSupport = true;
+    driSupport32Bit = true;  # Critical for Steam
+  };
+  #+end_src
+  (On newer NixOS: =hardware.graphics= instead of =hardware.opengl=)
+
+- If using *Nvidia*, you may also need:
+  #+begin_src nix
+  hardware.opengl.extraPackages32 = with pkgs.pkgsi686Linux; [ libva ];
+  #+end_src
+  or the appropriate nvidia 32-bit packages.
+
+- If using *AMD/Intel*, ensure =pkgs.mesa= and its 32-bit variant are present.
+
+The =pressure-vessel-wrap= warnings about =/run/host= are normal for NixOS's non-standard filesystem layout and are secondary concerns.

@@ -197,21 +197,11 @@ in
   services = {
     gnome.gnome-keyring.enable = true;
 
-    greetd = {
-      enable = true;
-      settings = {
-        default_session = {
-          command = "${pkgs.tuigreet}/bin/tuigreet --time --remember --cmd sway";
-          user = "lyterk";
-        };
-      };
-    };
-
-    immich = {
-      enable = true;
-      port = 2283;
-      mediaLocation = "/mnt/orange/immich";
-    };
+    # immich = {
+    #   enable = true;
+    #   port = 2283;
+    #   mediaLocation = "/mnt/orange/immich";
+    # };
 
     nginx = {
       enable = true;

@@ -2,6 +2,7 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
+    nixos-hardware.url = "github:NixOS/nixos-hardware";
     home-manager = {
       url = "github:nix-community/home-manager/release-26.05";
       # url = "github:nix-community/home-manager";
@@ -15,7 +16,7 @@
       url = "github:nix-community/stylix/release-26.05";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    nix-darwin ={
+    nix-darwin = {
       url = "github:nix-darwin/nix-darwin/nix-darwin-26.05";
       inputs.nixpkgs.follows = "nixpkgs";
     };
@@ -43,6 +44,7 @@
       nix-darwin,
       bell,
       nix-plist-manager,
+      nixos-hardware,
       ...
     }@flakeInputs:
     let
@@ -88,46 +90,69 @@
                 (./hosts + "/${name}" + /hardware.nix)
               ];
             };
+          mkAarch64Configuration =
+            name:
+            nixpkgs.lib.nixosSystem {
+              system = "aarch64-linux";
+              specialArgs = {
+                inherit flakeInputs;
+                pkgs-unstable = import nixpkgs-unstable {
+                  system = "aarch64-linux";
+                  config.allowUnfree = true;
+                };
+              };
+              modules = [
+                {
+                  networking.hostName = name;
+                  nixpkgs.crossSystem.system = "aarch64-linux";
+                  nixpkgs.buildPlatform.system = "x86_64-linux";
+                }
+                sops-nix.nixosModules.sops
+                (./hosts + "/${name}" + /configuration.nix)
+                (./hosts + "/${name}" + /hardware.nix)
+              ];
+            };
         in
         {
           laptop = mkNixosConfiguration "laptop";
           desktop = mkNixosConfiguration "desktop";
           miranda = mkNixosConfiguration "miranda";
+          rpi = mkAarch64Configuration "rpi";
+          lepotato = mkAarch64Configuration "lepotato";
         };
 
-    darwinConfigurations =
-      let
-        darwinSystem = "aarch64-darwin";
-        mkDarwinConfiguration =
-          name:
-          nix-darwin.lib.darwinSystem {
-            system = darwinSystem;
-            specialArgs = {
-              inherit flakeInputs;
-              pkgs-unstable = import nixpkgs-unstable {
-                system = darwinSystem;
-                config.allowUnfree = true;
+      darwinConfigurations =
+        let
+          darwinSystem = "aarch64-darwin";
+          mkDarwinConfiguration =
+            name:
+            nix-darwin.lib.darwinSystem {
+              system = darwinSystem;
+              specialArgs = {
+                inherit flakeInputs;
+                pkgs-unstable = import nixpkgs-unstable {
+                  system = darwinSystem;
+                  config.allowUnfree = true;
+                };
               };
+              modules = [
+                home-manager.darwinModules.home-manager
+                nix-plist-manager.darwinModules.default
+                # sops-nix.homeManagerModules.sops
+                (./hosts + "/${name}" + /configuration.nix)
+                {
+                  home-manager.useGlobalPkgs = true;
+                  home-manager.useUserPackages = true;
+                  home-manager.users.lyterk = import (./hosts + "/${name}" + /home.nix);
+                  home-manager.extraSpecialArgs = { inherit flakeInputs; };
+                  home-manager.sharedModules = [ nix-plist-manager.homeManagerModules.default ];
+                }
+              ];
             };
-            modules = [
-              home-manager.darwinModules.home-manager
-              nix-plist-manager.darwinModules.default
-              # sops-nix.homeManagerModules.sops
-              (./hosts + "/${name}" + /configuration.nix)
-              {
-                home-manager.useGlobalPkgs = true;
-                home-manager.useUserPackages = true;
-                home-manager.users.lyterk = import (./hosts + "/${name}" + /home.nix);
-                home-manager.extraSpecialArgs = { inherit flakeInputs; };
-                home-manager.sharedModules = [ nix-plist-manager.homeManagerModules.default ];
-              }
-            ];
-          };
-      in
-      {
-        mac-lyterk = mkDarwinConfiguration "mac-lyterk";
-      };
-
+        in
+        {
+          mac-lyterk = mkDarwinConfiguration "mac-lyterk";
+        };
 
       apps.${system} =
         let

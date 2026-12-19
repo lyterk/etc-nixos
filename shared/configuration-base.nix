@@ -6,6 +6,10 @@
 }:
 
 let
+  earthBackground = pkgs.fetchurl {
+    url = "https://getwallpapers.com/wallpaper/full/b/4/f/115542.jpg";
+    sha256 = "sha256-bbRJ6DVk1kLl9oin1TqZ/EmFsjJK1bs7HoCRs+ckgyU=";
+  };
   yaziFilePicker = pkgs.writeShellScriptBin "yazi-filepicker.sh" ''
     echo "Called with: $@" >> /tmp/yazi-picker.log
     ${pkgs.foot}/bin/foot -e ${pkgs.yazi}/bin/yazi  --chooser-file="$5"
@@ -53,6 +57,24 @@ in
     ./restic.nix
   ];
 
+  # Define a user account. Don't forget to set a password with ‘passwd’.
+  users = {
+    users = {
+      lyterk = {
+        shell = pkgs.fish;
+        isNormalUser = true;
+        description = "Kevin Lyter";
+        extraGroups = [
+          "networkmanager"
+          "wheel"
+          "video"
+          "docker"
+          "audio"
+        ];
+      };
+    };
+  };
+
   time.timeZone = "America/Los_Angeles";
 
   i18n.defaultLocale = "en_US.UTF-8";
@@ -92,6 +114,7 @@ in
     # networking.firewall.enable = false;
     iproute2.enable = true; # ostensibly useful for mullvad
   };
+  boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
   nix = {
     # Also for building pis
     settings = {
@@ -156,6 +179,7 @@ in
   stylix = {
     enable = true;
     base16Scheme = "${pkgs.base16-schemes}/share/themes/gruvbox-dark-hard.yaml";
+    # targets.greetd.enable = true;
   };
 
   services = {
@@ -170,6 +194,9 @@ in
     pcscd.enable = true;
     pulseaudio.enable = false;
     # Sound control, better api than pavucontrol. But I still install that anyway
+    greetd = {
+      settings.default_session.command = "${pkgs.sway}/bin/sway --config /etc/greetd/sway-config";
+    };
     pipewire = {
       enable = true;
       alsa.enable = true;
@@ -196,15 +223,6 @@ in
       };
     };
 
-    greetd = {
-      enable = true;
-      settings = {
-        default_session = {
-          command = "${pkgs.tuigreet}/bin/tuigreet --time --remember --cmd sway";
-          user = "lyterk";
-        };
-      };
-    };
     logind.settings.Login = {
       HandleLidSwitchDocked = "ignore";
       # HandleLidSwitchExternalPower = "ignore";
@@ -263,6 +281,9 @@ in
   };
 
   programs = {
+    sway = {
+      enable = true;
+    };
     fish = {
       enable = true;
       shellAliases = {
@@ -272,11 +293,24 @@ in
         vim = "nvim";
       };
     };
+    captive-browser = {
+      enable = true;
+      interface = "wlp0s20f3";
+    };
     nix-ld = {
       enable = true;
       libraries = with pkgs; [
         stdenv.cc.cc.lib
       ];
+    };
+    regreet = {
+      enable = true;
+      settings = {
+        background = {
+          path = earthBackground;
+          fit = "Cover";
+        };
+      };
     };
   };
 
@@ -302,11 +336,19 @@ in
       ANDROID_HOME = "${pkgs.androidenv.androidPkgs.androidsdk}/libexec/android-sdk";
     };
 
+    etc."greetd/sway-config".text = ''
+      input "type:keyboard" {
+        xkb_layout dvorak
+      }
+      exec "${pkgs.regreet}/bin/regreet; swaymsg exit"
+    '';
+
     systemPackages = with pkgs; [
       age
       awscli2
       bat
       bluez # necessary for home-assistant
+      psmisc # fuser, killall, pstree
       eza
       fd
       ffmpeg
@@ -314,7 +356,8 @@ in
       foot
       gcc-unwrapped
       git
-      greetd
+      # lightdm
+      regreet
       home-manager
       kdePackages.okular
       htop
@@ -330,7 +373,6 @@ in
       ripgrep
       rlwrap
       sops # secrets
-      sway
       tailscale
       tomat # pomodoro timer
       tree
